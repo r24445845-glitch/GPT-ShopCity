@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ShopCity • Buy & Sell in Your City</title>
+  <style>
+    :root{
+      --bg: #0b1026;
+      --card: #12183a;
+      --muted: #98a2b3;
+      --text: #e6e8ef;
+      --accent1: #7c3aed; /* purple */
+      --accent2: #06b6d4; /* cyan */
+      --accent3: #22c55e; /* green */
+      --accent4: #f97316; /* orange */
+      --danger: #ef4444; /* red */
+      --gold: #f59e0b;
+    }
+    *{box-sizing:border-box}
+    html, body{height:100%}
+    body{
+      margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,sans-serif;
+      background: radial-gradient(1200px 800px at 10% -10%, rgba(124,58,237,.25), transparent 60%),
+                  radial-gradient(900px 700px at 110% 10%, rgba(6,182,212,.25), transparent 60%),
+                  linear-gradient(180deg, #0b1026, #0a0f24);
+      color:var(--text);
+    }
+    a{color:inherit}
+    .container{max-width:1100px;margin:0 auto;padding:16px}
+    .hidden{display:none !important}
+    .btn{display:inline-flex;align-items:center;gap:8px;border:0;padding:10px 14px;border-radius:14px;background:linear-gradient(135deg,var(--accent1),var(--accent2));color:white;font-weight:600;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+    .btn.secondary{background:linear-gradient(135deg,#334155,#1f2937)}
+    .btn.warning{background:linear-gradient(135deg,var(--danger),#dc2626)}
+    .btn.icon{padding:8px 10px;border-radius:12px}
+    .btn:disabled{opacity:.6;cursor:not-allowed}
+
+    header{position:sticky;top:0;background:rgba(11,16,38,.75);backdrop-filter:blur(8px);border-bottom:1px solid rgba(255,255,255,.06);z-index:10}
+    header .row{display:flex;align-items:center;gap:16px;justify-content:space-between}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px}
+    .badge{background:linear-gradient(135deg,var(--accent3),var(--accent4));padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700}
+
+    .searchbar{flex:1;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.08);padding:8px 12px;border-radius:14px}
+    .searchbar input{flex:1;background:transparent;border:0;outline:0;color:var(--text)}
+
+    nav.tabs{display:flex;gap:8px;margin:12px 0 0 0;flex-wrap:wrap}
+    nav.tabs .tab{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.08);padding:8px 12px;border-radius:12px;cursor:pointer}
+    nav.tabs .tab.active{outline:2px solid rgba(124,58,237,.7);background:rgba(124,58,237,.15)}
+
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+    .card{background:var(--card);border:1px solid rgba(255,255,255,.08);border-radius:16px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+    .card .cover{position:relative;padding-top:66%;background:#0f142f}
+    .card .cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+    .card .body{padding:12px}
+    .price{font-weight:800}
+
+    .section{margin:24px 0 30px}
+    .section h2{margin:0 0 12px 0}
+    .muted{color:var(--muted)}
+
+    footer.about{margin:30px 0;padding:16px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
+
+    /* Floating SELL button */
+    .fab{position:fixed;right:18px;bottom:18px;z-index:20}
+
+    /* Auth screen */
+    #authScreen{min-height:100vh;display:grid;place-items:center;padding:24px}
+    .auth-card{width:100%;max-width:420px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);padding:20px 18px;border-radius:18px}
+    .auth-card h1{margin:0 0 10px 0}
+    .field{display:flex;flex-direction:column;margin:10px 0}
+    .field label{font-size:12px;color:var(--muted);margin-bottom:6px}
+    .field input, .field select, .field textarea{background:#0f1531;border:1px solid rgba(255,255,255,.1);padding:10px 12px;border-radius:12px;color:var(--text)}
+    .row{display:flex;gap:10px;align-items:center}
+
+    /* Modal */
+    .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:20px;z-index:40}
+    .modal .panel{width:100%;max-width:520px;background:var(--card);border:1px solid rgba(255,255,255,.12);border-radius:16px;overflow:hidden}
+    .modal header{position:relative;background:rgba(255,255,255,.06);border:0}
+    .modal .panel .content{padding:16px}
+
+    /* Product details modal */
+    .details{display:grid;gap:14px}
+    .details .hero{width:100%;aspect-ratio:1.5/1;background:#0f142f;border-radius:12px;overflow:hidden}
+    .details .hero img{width:100%;height:100%;object-fit:cover}
+
+    /* Orders list */
+    .order{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:10px}
+
+    /* Stars */
+    .stars{display:inline-flex;gap:2px}
+    .stars button{background:none;border:0;font-size:18px;cursor:pointer}
+
+    #errorBox{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;background:linear-gradient(135deg,#ef4444,#b91c1c);color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.3);z-index:60}
+    #okBox{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.3);z-index:60}
+  </style>
+</head>
+<body>
+
+<!-- AUTH SCREEN -->
+<section id="authScreen" class="container">
+  <div class="auth-card">
+    <div class="brand" style="margin-bottom:10px">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 5h18M5 10h14M7 15h10M9 20h6" stroke="url(#g)" stroke-width="2" stroke-linecap="round"/><defs><linearGradient id="g" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse"><stop stop-color="#7c3aed"/><stop offset="1" stop-color="#06b6d4"/></linearGradient></defs></svg>
+      <span>WelCome to <strong>ShopCity</strong></span>
+      <span class="badge">Colorful</span>
+    </div>
+    <p class="muted" style="margin-top:0">Login or create an account. For your privacy, you will be asked to re‑login on your next visit.</p>
+
+    <div class="field">
+      <label>Email</label>
+      <input id="email" type="email" placeholder="you@example.com" required />
+    </div>
+    <div class="field">
+      <label>Password</label>
+      <input id="password" type="password" placeholder="••••••••" required />
+    </div>
+    <div class="row" style="justify-content:space-between; margin-top:6px">
+      <button id="btnSignIn" class="btn">Sign In</button>
+      <button id="btnSignUp" class="btn secondary">Create Account</button>
+      <button id="btnGoogle" class="btn icon" title="Sign in with Google" aria-label="Google sign-in">
+        <!-- Google style G -->
+        <svg width="20" height="20" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><path fill="#FFC107" d="M43.611,20.083H42V20H24v8h11.303C33.826,32.912,29.274,36,24,36c-6.627,0-12-5.373-12-12 s5.373-12,12-12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.869,6.053,29.7,4,24,4C12.954,4,4,12.954,4,24s8.954,20,20,20 s20-8.954,20-20C44,22.659,43.862,21.35,43.611,20.083z"/><path fill="#FF3D00" d="M6.306,14.691l6.571,4.817C14.655,16.108,18.961,12,24,12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657 C34.869,6.053,29.7,4,24,4C16.318,4,9.656,8.337,6.306,14.691z"/><path fill="#4CAF50" d="M24,44c5.192,0,9.899-1.986,13.451-5.221l-6.21-5.246C29.13,35.091,26.715,36,24,36 c-5.241,0-9.803-3.106-11.571-7.574l-6.546,5.036C9.186,39.556,15.953,44,24,44z"/><path fill="#1976D2" d="M43.611,20.083H42V20H24v8h11.303c-1.086,3.062-3.316,5.511-6.063,6.989 c0.001-0.001,0.002-0.001,0.003-0.002l6.21,5.246C34.971,40.049,44,34,44,24C44,22.659,43.862,21.35,43.611,20.083z"/></svg>
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- APP SHELL -->
+<header id="appHeader" class="hidden">
+  <div class="container row">
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 5h18M5 10h14M7 15h10M9 20h6" stroke="url(#g2)" stroke-width="2" stroke-linecap="round"/><defs><linearGradient id="g2" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse"><stop stop-color="#7c3aed"/><stop offset="1" stop-color="#06b6d4"/></linearGradient></defs></svg>
+      <span><strong>ShopCity</strong></span>
+      <span class="badge">Speacially For Cities..</span>
+    </div>
+    <div class="searchbar" style="max-width:560px">
+      <svg width="18" height="18" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" class="muted"><path fill="currentColor" d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16a6.471 6.471 0 0 0 4.23-1.57l.27.28v.79l5 5L20.49 19l-5-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+      <input id="searchInput" placeholder="Search products, categories, descriptions…" />
+    </div>
+    <div class="row">
+      <button id="btnOrdersTab" class="btn secondary">Orders & Places</button>
+      <button id="btnSignOut" class="btn warning">Sign Out</button>
+    </div>
+  </div>
+  <div class="container">
+    <nav class="tabs" aria-label="Categories">
+      <div class="tab active" data-cat="all">All</div>
+      <div class="tab" data-cat="Fashion">Fashion</div>
+      <div class="tab" data-cat="Groceries">Groceries</div>
+      <div class="tab" data-cat="Accessories">Accessories</div>
+      <div class="tab" data-cat="Home">Home</div>
+      <div class="tab" data-cat="Medicines">Medicines</div>
+    </nav>
+  </div>
+</header>
+
+<main id="app" class="container hidden">
+  <div class="section">
+    <h2>Products in your City – <span id="cityName">…</span></h2>
+    <p class="muted" id="prodHint">Random selection from registered products near you.</p>
+    <div id="productsGrid" class="grid"></div>
+  </div>
+
+  <footer class="about">
+    <h3>About</h3>
+    <p>Done By <strong>Rahul Raj</strong> and <strong>Guru Prakash</strong>.</p>
+    <p>Speacially For Cities..</p>
+    <p class="muted">This is a demo marketplace built with Firebase. Please transact only with people you trust.</p>
+  </footer>
+
+  <section class="section" id="appReviews">
+    <h2>App Review</h2>
+    <div class="row" style="align-items:flex-end; gap:16px; flex-wrap:wrap">
+      <div>
+        <label class="muted">Your rating:</label><br/>
+        <div class="stars" id="appReviewStars" aria-label="rate app">
+          <button data-v="1">★</button><button data-v="2">★</button><button data-v="3">★</button><button data-v="4">★</button><button data-v="5">★</button>
+        </div>
+      </div>
+      <div class="field" style="flex:1;min-width:240px">
+        <label>Say something (optional)</label>
+        <input id="appReviewText" placeholder="What do you think?" />
+      </div>
+      <button id="btnSubmitAppReview" class="btn">Submit Review</button>
+    </div>
+    <div style="margin-top:12px">
+      <div class="muted" id="avgRatingText">Average: –</div>
+      <div id="recentAppReviews" class="grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))"></div>
+    </div>
+  </section>
+</main>
+
+<!-- ORDERS & PLACES PANEL -->
+<section id="ordersPanel" class="container hidden">
+  <div class="section">
+    <h2>Orders & Places</h2>
+    <p class="muted">Buyer and Seller views. Delivery partners can claim orders in their city.</p>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(290px,1fr))">
+      <div>
+        <h3>As Buyer</h3>
+        <div id="ordersAsBuyer"></div>
+      </div>
+      <div>
+        <h3>As Seller</h3>
+        <div id="ordersAsSeller"></div>
+      </div>
+      <div>
+        <h3>Delivery Dashboard</h3>
+        <div class="muted" style="margin-bottom:6px">Role required: <code>delivery</code></div>
+        <div id="ordersForDelivery"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Floating SELL button -->
+<div class="fab">
+  <button id="btnSell" class="btn">SELL</button>
+</div>
+
+<!-- SELL MODAL -->
+<div id="sellModal" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="panel">
+    <header class="row" style="padding:12px 16px;justify-content:space-between">
+      <strong>Sell a Product</strong>
+      <button id="sellClose" class="btn icon secondary">✕</button>
+    </header>
+    <div class="content">
+      <div class="field">
+        <label>Upload Image</label>
+        <input id="sellImage" type="file" accept="image/*" />
+      </div>
+      <div class="row">
+        <div class="field" style="flex:1">
+          <label>Product Name</label>
+          <input id="sellName" maxlength="80" placeholder="e.g. Noise Cancelling Headphones" />
+        </div>
+        <div class="field" style="width:180px">
+          <label>Price (₹)</label>
+          <input id="sellPrice" type="number" min="0" step="1" placeholder="1999" />
+        </div>
+      </div>
+      <div class="row">
+        <div class="field" style="flex:1">
+          <label>Category</label>
+          <select id="sellCategory">
+            <option>Fashion</option>
+            <option>Groceries</option>
+            <option>Accessories</option>
+            <option>Home</option>
+            <option>Medicines</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Description (optional)</label>
+        <textarea id="sellDesc" rows="3" placeholder="Short description…"></textarea>
+      </div>
+      <div class="row" style="justify-content:flex-end">
+        <button id="btnCreateProduct" class="btn">Finish & Upload</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PRODUCT DETAILS MODAL -->
+<div id="productModal" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="panel" style="max-width:720px">
+    <header class="row" style="padding:12px 16px;justify-content:space-between">
+      <strong id="pTitle">Product</strong>
+      <button id="productClose" class="btn icon secondary">✕</button>
+    </header>
+    <div class="content details">
+      <div class="hero"><img id="pImg" alt="Product image"/></div>
+      <div class="row" style="justify-content:space-between">
+        <div>
+          <div id="pName" style="font-size:18px;font-weight:800"></div>
+          <div id="pCat" class="muted"></div>
+        </div>
+        <div class="price" id="pPrice"></div>
+      </div>
+      <div id="pDesc" class="muted"></div>
+
+      <div class="row" style="gap:12px;flex-wrap:wrap">
+        <input id="buyerAddress" class="field" style="flex:1" placeholder="Your address for delivery (required)"/>
+        <button id="btnBuy" class="btn">Buy Now</button>
+      </div>
+
+      <div>
+        <h3>Reviews</h3>
+        <div class="row" style="align-items:flex-end;gap:12px;flex-wrap:wrap">
+          <div class="stars" id="reviewStars">
+            <button data-v="1">★</button><button data-v="2">★</button><button data-v="3">★</button><button data-v="4">★</button><button data-v="5">★</button>
+          </div>
+          <input id="reviewText" placeholder="Write a review (optional)" style="flex:1"/>
+          <button id="btnSubmitReview" class="btn">Post Review</button>
+        </div>
+        <div id="reviewsList" class="grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr));margin-top:8px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="errorBox" class="hidden"></div>
+<div id="okBox" class="hidden"></div>
+
+<script type="module">
+  // === 1) FIREBASE SDK IMPORTS ===
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import {
+    getAuth, onAuthStateChanged, setPersistence, browserSessionPersistence,
+    signInWithEmailAndPassword, createUserWithEmailAndPassword,
+    signInWithPopup, GoogleAuthProvider, signOut
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import {
+    getFirestore, doc, getDoc, setDoc, updateDoc,
+    collection, addDoc, getDocs, query, where, limit, serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  import {
+    getStorage, ref, uploadBytes, getDownloadURL
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
+
+  // === 2) CONFIG - REPLACE WITH YOUR FIREBASE CONFIG ===
+  // Go to Firebase Console → Project settings → Your apps → Web app → SDK setup & configuration
+  const firebaseConfig = {
+    apiKey: "AIzaSyA1O_whvcvsunBytMYUpsuSG1t8ZHhDSKg",
+    authDomain: "shopcity-e0265.firebaseapp.com",
+    projectId: "shopcity-e0265",
+    storageBucket: "shopcity-e0265.firebasestorage.app",
+    messagingSenderId: "903240533904",
+    appId: "1:903240533904:web:26f55495d2643be7835515",
+    measurementId: "G-2HQJCKMXNE"
+  };
+
+  // === 3) INIT ===
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const storage = getStorage(app);
+  await setPersistence(auth, browserSessionPersistence); // ask re-login on new visits (new browser session)
+
+  // === 4) HELPERS ===
+  const $ = (sel) => document.querySelector(sel);
+  const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+  const toast = (msg, ok=false) => {
+    const box = ok ? $('#okBox') : $('#errorBox');
+    box.textContent = msg; box.classList.remove('hidden');
+    setTimeout(()=> box.classList.add('hidden'), 2800);
+  }
+  const sanitize = (s) => (s||"").toString().replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const shuffle = (arr) => arr.sort(()=> Math.random()-0.5);
+
+  let state = {
+    user: null,
+    userDoc: null,
+    city: null,
+    products: [],
+    selectedCategory: 'all',
+    selectedProduct: null,
+    reviewStars: 0,
+    appReviewStars: 0
+  };
+
+  // === 5) AUTH UI EVENTS ===
+  $('#btnSignIn').addEventListener('click', async ()=>{
+    try{
+      const email = $('#email').value.trim();
+      const password = $('#password').value;
+      if(!email || !password) return toast('Enter email & password');
+      await signInWithEmailAndPassword(auth, email, password);
+    }catch(e){ toast(e.message||'Sign in failed'); }
+  });
+  $('#btnSignUp').addEventListener('click', async ()=>{
+    try{
+      const email = $('#email').value.trim();
+      const password = $('#password').value;
+      if(!email || !password) return toast('Enter email & password');
+      const cred = await createUserWithEmailAndPassword(auth, email, password);
+      // create basic user doc
+      const city = prompt('Enter your city (for local products)');
+      const userRef = doc(db, 'users', cred.user.uid);
+      await setDoc(userRef, { email, city: city||'Unknown', role:'user', createdAt: serverTimestamp() });
+    }catch(e){ toast(e.message||'Sign up failed'); }
+  });
+  $('#btnGoogle').addEventListener('click', async ()=>{
+    try{
+      const provider = new GoogleAuthProvider();
+      const cred = await signInWithPopup(auth, provider);
+      // Ensure user doc exists
+      const userRef = doc(db, 'users', cred.user.uid);
+      const snap = await getDoc(userRef);
+      if(!snap.exists()){
+        const city = prompt('Enter your city (for local products)');
+        await setDoc(userRef, { email: cred.user.email||'', city: city||'Unknown', role:'user', createdAt: serverTimestamp() });
+      }
+    }catch(e){ toast(e.message||'Google sign-in failed'); }
+  });
+
+  $('#btnSignOut').addEventListener('click', async ()=>{ try{ await signOut(auth); }catch(e){ toast('Sign out error'); } });
+  $('#btnOrdersTab').addEventListener('click', ()=>{
+    $('#ordersPanel').classList.toggle('hidden');
+    $('#app').classList.toggle('hidden');
+  });
+
+  // Category tabs
+  $$('.tab').forEach(el=> el.addEventListener('click', ()=>{
+    $$('.tab').forEach(t=> t.classList.remove('active'));
+    el.classList.add('active');
+    state.selectedCategory = el.dataset.cat;
+    renderProducts();
+  }));
+
+  // Search
+  $('#searchInput').addEventListener('input', ()=> renderProducts());
+
+  // SELL modal
+  $('#btnSell').addEventListener('click', ()=> $('#sellModal').classList.remove('hidden'));
+  $('#sellClose').addEventListener('click', ()=> $('#sellModal').classList.add('hidden'));
+
+  // PRODUCT modal
+  $('#productClose').addEventListener('click', ()=> $('#productModal').classList.add('hidden'));
+
+  // Stars (product review)
+  $$('#reviewStars button').forEach(b=> b.addEventListener('click', ()=>{
+    state.reviewStars = parseInt(b.dataset.v,10);
+    $$('#reviewStars button').forEach((x,i)=> x.style.color = (i < state.reviewStars) ? 'var(--gold)' : 'inherit');
+  }));
+  // Stars (app review)
+  $$('#appReviewStars button').forEach(b=> b.addEventListener('click', ()=>{
+    state.appReviewStars = parseInt(b.dataset.v,10);
+    $$('#appReviewStars button').forEach((x,i)=> x.style.color = (i < state.appReviewStars) ? 'var(--gold)' : 'inherit');
+  }));
+
+  // === 6) AUTH STATE ===
+  onAuthStateChanged(auth, async (user)=>{
+    state.user = user;
+    if(!user){
+      // show auth
+      $('#authScreen').classList.remove('hidden');
+      $('#appHeader').classList.add('hidden');
+      $('#app').classList.add('hidden');
+      $('#ordersPanel').classList.add('hidden');
+      return;
+    }
+    // logged in
+    $('#authScreen').classList.add('hidden');
+    $('#appHeader').classList.remove('hidden');
+    $('#app').classList.remove('hidden');
+
+    // load/create user doc
+    const userRef = doc(db, 'users', user.uid);
+    let snap = await getDoc(userRef);
+    if(!snap.exists()){
+      const city = prompt('Enter your city (for local products)');
+      await setDoc(userRef, { email: user.email||'', city: city||'Unknown', role:'user', createdAt: serverTimestamp() });
+      snap = await getDoc(userRef);
+    }
+    state.userDoc = snap.data();
+    if(!state.userDoc.city || state.userDoc.city==='Unknown'){
+      const newCity = prompt('Update your city (for better results)');
+      if(newCity){ await updateDoc(userRef, { city: newCity }); state.userDoc.city = newCity; }
+    }
+    state.city = state.userDoc.city || 'Unknown';
+    $('#cityName').textContent = state.city;
+
+    await loadProducts();
+    await loadAppReviews();
+    await loadOrders();
+  });
+
+  // === 7) DATA LOADERS ===
+  async function loadProducts(){
+    try{
+      const q = query(collection(db,'products'), where('city','==', state.city), limit(50));
+      const qs = await getDocs(q);
+      state.products = qs.docs.map(d=> ({ id:d.id, ...d.data() }));
+      shuffle(state.products);
+      renderProducts();
+    }catch(e){ toast('Failed to load products'); }
+  }
+
+  function renderProducts(){
+    const grid = $('#productsGrid');
+    grid.innerHTML = '';
+    const q = $('#searchInput').value.trim().toLowerCase();
+    const cat = state.selectedCategory;
+    const items = state.products.filter(p=>{
+      const txt = `${p.name||''} ${p.description||''} ${p.category||''}`.toLowerCase();
+      const matchQ = !q || txt.includes(q);
+      const matchC = (cat==='all') || (p.category===cat);
+      return matchQ && matchC;
+    });
+    if(items.length===0){ grid.innerHTML = `<p class="muted">No products found. Try another search or category.</p>`; return; }
+    for(const p of items){
+      const card = document.createElement('div');
+      card.className='card';
+      card.innerHTML = `
+        <div class="cover">${p.imageURL?`<img src="${sanitize(p.imageURL)}" alt="${sanitize(p.name)}"/>`:''}</div>
+        <div class="body">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <div style="font-weight:700">${sanitize(p.name||'Untitled')}</div>
+            <div class="price">₹${Number(p.price||0).toLocaleString('en-IN')}</div>
+          </div>
+          <div class="muted" style="font-size:12px">${sanitize(p.category||'')}</div>
+          <div class="row" style="justify-content:flex-end;margin-top:8px">
+            <button class="btn icon" data-open="${p.id}">View</button>
+          </div>
+        </div>`;
+      grid.appendChild(card);
+    }
+    // attach open events
+    $$('#productsGrid [data-open]').forEach(btn=> btn.addEventListener('click', ()=> openProduct(btn.dataset.open)));
+  }
+
+  async function openProduct(id){
+    const p = state.products.find(x=> x.id===id);
+    if(!p) return;
+    state.selectedProduct = p;
+    $('#pTitle').textContent = p.name||'Product';
+    $('#pImg').src = p.imageURL||'';
+    $('#pName').textContent = p.name||'';
+    $('#pCat').textContent = `${p.category||''} • ${state.city}`;
+    $('#pPrice').textContent = `₹${Number(p.price||0).toLocaleString('en-IN')}`;
+    $('#pDesc').textContent = p.description||'';
+    $('#buyerAddress').value = '';
+    state.reviewStars = 0;
+    $$('#reviewStars button').forEach(x=> x.style.color='inherit');
+    $('#reviewsList').innerHTML = '';
+    $('#productModal').classList.remove('hidden');
+
+    // load reviews
+    try{
+      const sub = collection(db, 'products', id, 'reviews');
+      const rs = await getDocs(sub);
+      const items = rs.docs.map(d=> d.data()).sort((a,b)=> (b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+      for(const r of items){
+        const el = document.createElement('div');
+        el.className='card';
+        el.innerHTML = `<div class="body">
+          <div class="stars">${'★'.repeat(r.stars||0)}${'☆'.repeat(Math.max(0,5-(r.stars||0)))}</div>
+          <div class="muted" style="margin-top:6px">${sanitize(r.text||'')}</div>
+        </div>`;
+        $('#reviewsList').appendChild(el);
+      }
+    }catch{ /* ignore */ }
+  }
+
+  // === 8) ACTIONS ===
+  // Create product
+  $('#btnCreateProduct').addEventListener('click', async ()=>{
+    try{
+      const file = $('#sellImage').files[0];
+      const name = $('#sellName').value.trim();
+      const price = parseInt($('#sellPrice').value,10)||0;
+      const category = $('#sellCategory').value;
+      const description = $('#sellDesc').value.trim();
+      if(!name || !file){ return toast('Image and Name are required'); }
+
+      // upload image
+      const path = `products/${state.user.uid}/${Date.now()}_${file.name}`;
+      const r = ref(storage, path);
+      await uploadBytes(r, file);
+      const url = await getDownloadURL(r);
+
+      const docRef = await addDoc(collection(db,'products'), {
+        ownerId: state.user.uid,
+        name, price, category, description,
+        city: state.city,
+        imageURL: url,
+        createdAt: serverTimestamp(), status:'active'
+      });
+      toast('Product uploaded ✓', true);
+      $('#sellModal').classList.add('hidden');
+      // refresh
+      await loadProducts();
+      // reset form
+      $('#sellImage').value=''; $('#sellName').value=''; $('#sellPrice').value=''; $('#sellDesc').value='';
+    }catch(e){ toast(e.message||'Upload failed'); }
+  });
+
+  // Buy now → creates order
+  $('#btnBuy').addEventListener('click', async ()=>{
+    try{
+      const addr = $('#buyerAddress').value.trim();
+      if(!addr) return toast('Please enter delivery address');
+      const p = state.selectedProduct; if(!p) return;
+      const order = {
+        productId: p.id,
+        sellerId: p.ownerId,
+        buyerId: state.user.uid,
+        city: state.city,
+        address: addr,
+        price: p.price||0,
+        status: 'placed',
+        deliveryPartnerId: null,
+        createdAt: serverTimestamp()
+      };
+      await addDoc(collection(db,'orders'), order);
+      toast('Order placed! Sent to Orders & Places.', true);
+      $('#productModal').classList.add('hidden');
+      await loadOrders();
+    }catch(e){ toast(e.message||'Could not place order'); }
+  });
+
+  // Submit product review
+  $('#btnSubmitReview').addEventListener('click', async ()=>{
+    try{
+      const stars = state.reviewStars; const text = $('#reviewText').value.trim();
+      if(!stars) return toast('Please select stars');
+      const p = state.selectedProduct; if(!p) return;
+      await addDoc(collection(db,'products', p.id, 'reviews'), {
+        userId: state.user.uid, stars, text, createdAt: serverTimestamp()
+      });
+      toast('Review added ✓', true);
+      $('#reviewText').value='';
+      openProduct(p.id); // reload reviews
+    }catch(e){ toast('Review failed'); }
+  });
+
+  // App review submit
+  $('#btnSubmitAppReview').addEventListener('click', async ()=>{
+    try{
+      const stars = state.appReviewStars; const text = $('#appReviewText').value.trim();
+      if(!stars) return toast('Rate the app with stars');
+      await addDoc(collection(db,'app_reviews'), { userId: state.user.uid, stars, text, createdAt: serverTimestamp() });
+      $('#appReviewText').value='';
+      state.appReviewStars=0; $$('#appReviewStars button').forEach(x=> x.style.color='inherit');
+      await loadAppReviews();
+      toast('Thanks for your review!', true);
+    }catch(e){ toast('Could not submit review'); }
+  });
+
+  async function loadAppReviews(){
+    try{
+      const qs = await getDocs(collection(db,'app_reviews'));
+      const items = qs.docs.map(d=> d.data());
+      if(items.length){
+        const avg = (items.reduce((s,x)=> s+(x.stars||0),0)/items.length).toFixed(1);
+        $('#avgRatingText').textContent = `Average: ${avg} / 5 • ${items.length} reviews`;
+      } else {
+        $('#avgRatingText').textContent = 'Average: –';
+      }
+      const container = $('#recentAppReviews'); container.innerHTML='';
+      items.sort((a,b)=> (b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+      for(const r of items.slice(0,6)){
+        const el = document.createElement('div'); el.className='card';
+        el.innerHTML = `<div class="body">
+          <div class="stars">${'★'.repeat(r.stars||0)}${'☆'.repeat(Math.max(0,5-(r.stars||0)))}</div>
+          <div class="muted" style="margin-top:6px">${sanitize(r.text||'')}</div>
+        </div>`; container.appendChild(el);
+      }
+    }catch(e){ /* ignore */ }
+  }
+
+  // Orders loader
+  async function loadOrders(){
+    try{
+      const uid = state.user.uid;
+      const buyerQ = query(collection(db,'orders'), where('buyerId','==', uid), limit(50));
+      const sellerQ = query(collection(db,'orders'), where('sellerId','==', uid), limit(50));
+      const [bS, sS] = await Promise.all([getDocs(buyerQ), getDocs(sellerQ)]);
+      const asBuyer = bS.docs.map(d=> ({ id:d.id, ...d.data() }));
+      const asSeller = sS.docs.map(d=> ({ id:d.id, ...d.data() }));
+
+      renderOrders('#ordersAsBuyer', asBuyer, 'buyer');
+      renderOrders('#ordersAsSeller', asSeller, 'seller');
+
+      // Delivery board (only for role delivery): orders in same city, status placed
+      if(state.userDoc?.role==='delivery'){
+        const delQ = query(collection(db,'orders'), where('city','==', state.city), limit(50));
+        const dSnap = await getDocs(delQ);
+        const all = dSnap.docs.map(d=> ({ id:d.id, ...d.data() }));
+        const open = all.filter(o=> o.status==='placed' && !o.deliveryPartnerId);
+        renderOrders('#ordersForDelivery', open, 'delivery');
+      } else {
+        $('#ordersForDelivery').innerHTML = '<div class="muted">Not a delivery partner account.</div>';
+      }
+    }catch(e){ /* ignore */ }
+  }
+
+  function renderOrders(selector, arr, mode){
+    const parent = $(selector); parent.innerHTML='';
+    if(arr.length===0){ parent.innerHTML = '<div class="muted">No orders.</div>'; return; }
+    for(const o of arr){
+      const el = document.createElement('div'); el.className='order';
+      el.innerHTML = `
+        <div class="row" style="justify-content:space-between">
+          <div><strong>${o.status||'placed'}</strong> • ${state.city}</div>
+          <div>₹${Number(o.price||0).toLocaleString('en-IN')}</div>
+        </div>
+        <div class="muted" style="margin-top:4px">Product #${sanitize(o.productId||'')}</div>
+        <div class="muted" style="margin-top:4px">Address: ${sanitize(o.address||'')}</div>
+        <div class="row" style="gap:8px;margin-top:6px;justify-content:flex-end">
+          ${mode==='delivery' ? '<button class="btn icon" data-claim="'+o.id+'">Claim</button>' : ''}
+          ${(mode==='seller' && o.status==='placed') ? '<button class="btn icon" data-dispatch="'+o.id+'">Mark Dispatched</button>' : ''}
+          ${(mode!=='delivery' && o.status==='claimed' && o.deliveryPartnerId===state.user?.uid) ? '<span class="muted">Assigned to you</span>' : ''}
+          ${(mode==='delivery' && o.deliveryPartnerId===state.user?.uid && o.status!=='delivered') ? '<button class="btn icon" data-delivered="'+o.id+'">Mark Delivered</button>' : ''}
+        </div>`;
+      parent.appendChild(el);
+    }
+
+    // attach actions
+    parent.querySelectorAll('[data-claim]').forEach(btn=> btn.addEventListener('click', async ()=>{
+      try{
+        const id = btn.dataset.claim; const ref = doc(db,'orders', id);
+        await updateDoc(ref, { deliveryPartnerId: state.user.uid, status:'claimed' });
+        toast('Order claimed ✓', true); loadOrders();
+      }catch{ toast('Could not claim'); }
+    }));
+    parent.querySelectorAll('[data-dispatch]').forEach(btn=> btn.addEventListener('click', async ()=>{
+      try{ const id = btn.dataset.dispatch; const ref = doc(db,'orders', id); await updateDoc(ref, { status:'dispatched' }); toast('Marked dispatched ✓', true); loadOrders(); }catch{ toast('Update failed'); }
+    }));
+    parent.querySelectorAll('[data-delivered]').forEach(btn=> btn.addEventListener('click', async ()=>{
+      try{ const id = btn.dataset.delivered; const ref = doc(db,'orders', id); await updateDoc(ref, { status:'delivered' }); toast('Delivered ✓', true); loadOrders(); }catch{ toast('Update failed'); }
+    }));
+  }
+</script>
+
+</body>
+</html>
